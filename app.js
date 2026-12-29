@@ -255,7 +255,7 @@ function gilding(){
  const sprig='<g fill="none" stroke="#d4ae67" stroke-width="1.05"><path d="M0 0Q34 7 85 1"/>'+Array.from({length:14},(_,i)=>{let x=i*5+6,h=4+10*Math.sin(i/14*Math.PI);return '<path d="M'+x+' 3q5 -'+h+' 15 -'+h+'M'+x+' 3q6 '+h+' 15 '+h+'"/>'}).join('')+'</g>';
  return '<svg class="emboss" viewBox="0 0 400 248" preserveAspectRatio="none"><path d="M8 9H392V15L200 232 8 15Z M18 16H382L200 222Z" fill="none" stroke="#caab69" stroke-width=".9"/><g transform="translate(62 42) rotate(47)">'+sprig+'</g><g transform="translate(338 42) scale(-1 1) rotate(47)">'+sprig+'</g><path d="M200 28Q203 52 218 54Q203 56 200 80Q197 56 182 54Q197 52 200 28" fill="#e5bd73"/></svg>'
 }
-function insignia(k){return k==='star'?'<svg viewBox="0 0 60 60"><path fill="currentColor" d="M30 0l4 22 15-12-11 16 22 4-22 4 11 16-15-12-4 22-4-22-15 12 11-16L0 30l22-4-11-16 15 12z"/><path fill="#985125" d="M30 2v28l4-8zM59 30H30l8 4zM30 58V30l-4 8zM1 30h29l-8-4z"/></svg>':svg(symbols[k])}
+function insignia(k){return k==='fu'?'<svg class="wax-fu" viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="49" text-anchor="middle" fill="currentColor" stroke="currentColor" stroke-width="0.65" font-size="46" font-weight="700" font-family="\'Kaiti SC\',\'STKaiti\',\'KaiTi\',\'Songti SC\',\'STSong\',\'SimSun\',serif">福</text></svg>':k==='star'?'<svg viewBox="0 0 60 60"><path fill="currentColor" d="M30 0l4 22 15-12-11 16 22 4-22 4 11 16-15-12-4 22-4-22-15 12 11-16L0 30l22-4-11-16 15 12z"/><path fill="#985125" d="M30 2v28l4-8zM59 30H30l8 4zM30 58V30l-4 8zM1 30h29l-8-4z"/></svg>':svg(symbols[k])}
 function stationery(d,mode){
  clear();let locked=!!d.locked,sending=mode==='send',standalone=mode==='front',e=epoch;
  const who=esc(d.to),stamp=d.stamp||'star';
@@ -383,7 +383,7 @@ function readNote(){
   cornerSvg.replace('class="kc"','class="kc tr"')+
   cornerSvg.replace('class="kc"','class="kc bl"')+
   cornerSvg.replace('class="kc"','class="kc br"')+
-  '<div class="keepsake-crest" aria-hidden="true">'+insignia(letter.stamp||'moon')+'</div>'+
+  '<div class="keepsake-crest" aria-hidden="true">'+insignia(letter.stamp||'fu')+'</div>'+
   '<h3>致 '+esc(letter.to)+'</h3>'+
   (letter.photo?'<div class="polaroid"><img alt="随信照片" src="'+esc(letter.photo)+'"></div>':'')+
   '<p class="keepsake-body">'+esc(theme==='ny'&&letter.theme==='both'?letter.second:letter.message)+'</p>'+

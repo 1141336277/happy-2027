@@ -834,6 +834,9 @@ dialog.fortune-modal .fortune-card .kc { opacity: 0.72; }
  .ft-plush.right { right: 20px !important; }
 }
 
+.wax svg.wax-fu { width: 52%; height: 52%; }
+.keepsake-crest svg.wax-fu { width: 30px; height: 30px; }
+@media(max-width:520px){ .keepsake-crest svg.wax-fu { width: 25px; height: 25px; } }
 /* --- Anti-Ghosting & Mobile Edge Smoothness Fixes --- */
 body.night { background: #050c23 !important; }
 .lid-layer { filter: none !important; }
