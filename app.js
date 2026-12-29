@@ -287,7 +287,7 @@ function stationery(d,mode){
   if(locked){bar.innerHTML='<div class="timed"><span>北京时间 '+new Date(d.openAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+' 开启</span><div class="timer"></div></div>';return}
   bar.innerHTML=btn('unseal',playing||muted?'轻触火漆，拆信':'♪ 轻触火漆，开启音乐并拆信','hint')+back()
  }
- function begin(){if(opening||ready||locked||sending)return;opening=true;wax.disabled=true;if(!muted&&track!=='off'&&!playing)music(true);bar.innerHTML='<span class="hint">向上拖动贺卡，也可等待自动抽出</span>'}
+ function begin(){if(opening||ready||locked||sending)return;opening=true;wax.disabled=true;if(!muted&&track!=='off'&&!playing)music(true);if(!window.__PRELOAD){window.__PRELOAD=true;if(window.WORLD_URL)import(window.WORLD_URL).catch(()=>{});for(const k of ['quay','skyline']){if(window.IMAGES[k]){const im=new Image();im.src=window.IMAGES[k]}}}bar.innerHTML='<span class="hint">向上拖动贺卡，也可等待自动抽出</span>'}
  function open(){if(opening||ready||locked||sending)return;begin();play(.60,1180,()=>{let hold=performance.now();function linger(t){if(!valid()||drag)return;if(!reduced()&&t-hold<430)raf=requestAnimationFrame(linger);else play(1,870,finish)}raf=requestAnimationFrame(linger)})}
  n.openLetter=open;n.replay=()=>{if(!ready)return;card.disabled=true;ready=false;bar.innerHTML='';play(0,1150,controls)};
  wax.onclick=()=>{if(sending)send().catch(fail);else open()};
@@ -401,6 +401,7 @@ function readNote(){
 }
 async function scene(replay=false){
  const book=$('.book');if(!book||book.dataset.loading)return;book.dataset.loading='1';
+ stopDesk();
  const still=!replay&&reduced(),coverFace=book.querySelector('.card');
  // Start on the actual paper, before importing the scene or allocating a GPU surface.
  // A compositor transform can keep playing while the first shaders are compiled.
@@ -408,7 +409,7 @@ async function scene(replay=false){
  if(!still){
   book.classList.add('opening-cover');
   peel=coverFace.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(-53deg)'}],
-   {duration:1050,easing:'cubic-bezier(.32,.06,.30,1)',fill:'forwards'});
+   {duration:680,easing:'cubic-bezier(.32,.06,.30,1)',fill:'forwards'});
   cue('paper');
  }
  let e=epoch,rect=book.getBoundingClientRect(),layer=document.createElement('section');layer.className='theatre preparing';layer.innerHTML='<div id="world" role="img" aria-label="'+(theme==='ny'?'午夜钟楼，点时钟倒计时，点天空放烟花，点船读信':'雪夜小镇，点树点亮小镇，点礼物读信')+'"></div><div class="world-top">'+btn('fold','合上贺卡','quiet')+(returnToExport?btn('returnExport','返回下载','quiet'):preview&&!letter.demo?btn('edit','返回写信','quiet'):'')+btn('souvenir',svg('<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>')+'保存画面','souvenir')+'<span id="modeTag"></span></div><output id="seconds" aria-live="polite"></output><div class="world-dock"></div>';

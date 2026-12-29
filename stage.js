@@ -10,13 +10,14 @@ function canvas(w,h=w){let c=document.createElement('canvas');c.width=w;c.height
 function texture(c){let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t}
 function mesh(parent,geo,mat,x=0,y=0,z=0){let o=new T.Mesh(geo,mat);o.position.set(x,y,z);parent.add(o);return o}
 function group(parent,x=0,y=0,z=0){let o=new T.Group();o.position.set(x,y,z);parent.add(o);return o}
-function paperMap(rand){
- let a=canvas(512,716),c=a.getContext('2d'),p=c.createImageData(a.width,a.height);
+function paperMap(rand,isMobile=false){
+ const W=isMobile?256:512,H=isMobile?358:716,sx=W/512,sy=H/716,n=isMobile?1400:3800;
+ let a=canvas(W,H),c=a.getContext('2d'),p=c.createImageData(W,H);
  for(let i=0;i<p.data.length;i+=4){let v=rand()*20-10;p.data.set([241+v,238+v,227+v,255],i)}c.putImageData(p,0,0);
- c.globalAlpha=.14;for(let i=0;i<17000;i++){let x=rand()*512,y=rand()*716;c.strokeStyle=i%2?'#9b8565':'white';c.lineWidth=rand()*.9;c.beginPath();c.moveTo(x,y);c.lineTo(x+rand()*5-2,y+rand()*6-3);c.stroke()}c.globalAlpha=1;
- let g=c.createLinearGradient(0,0,512,0);g.addColorStop(0,'#986231');g.addColorStop(.35,'#ffd879');g.addColorStop(.8,'#a16b25');g.addColorStop(1,'#eab65c');c.strokeStyle=g;
- for(let m of [8,13]){c.lineWidth=m===8?2.5:1;c.strokeRect(m,m,512-2*m,716-2*m)}
- for(let x of [27,485])for(let y of [28,688]){c.save();c.translate(x,y);c.fillStyle=g;c.beginPath();for(let i=0;i<16;i++){let r=i%2?3:i%4?7:12;c.lineTo(r*Math.cos(i*PI/8),r*Math.sin(i*PI/8))}c.fill();c.restore()}
+ c.globalAlpha=.14;for(let i=0;i<n;i++){let x=rand()*W,y=rand()*H;c.strokeStyle=i%2?'#9b8565':'white';c.lineWidth=rand()*.9;c.beginPath();c.moveTo(x,y);c.lineTo(x+(rand()*5-2)*sx,y+(rand()*6-3)*sy);c.stroke()}c.globalAlpha=1;
+ let g=c.createLinearGradient(0,0,W,0);g.addColorStop(0,'#986231');g.addColorStop(.35,'#ffd879');g.addColorStop(.8,'#a16b25');g.addColorStop(1,'#eab65c');c.strokeStyle=g;
+ for(let m of [8,13]){c.lineWidth=(m===8?2.5:1)*sx;c.strokeRect(m*sx,m*sy,W-2*m*sx,H-2*m*sy)}
+ for(let x of [27,485])for(let y of [28,688]){c.save();c.translate(x*sx,y*sy);c.scale(sx,sy);c.fillStyle=g;c.beginPath();for(let i=0;i<16;i++){let r=i%2?3:i%4?7:12;c.lineTo(r*Math.cos(i*PI/8),r*Math.sin(i*PI/8))}c.fill();c.restore()}
  let t=texture(a);t.anisotropy=4;return t
 }
 function radial(){let a=canvas(128),c=a.getContext('2d'),g=c.createRadialGradient(64,64,0,64,64,64);for(let [u,v] of [[0,1],[.08,.78],[.22,.37],[.5,.10],[1,0]])g.addColorStop(u,'rgba(255,255,255,'+v+')');c.fillStyle=g;c.fillRect(0,0,128,128);return texture(a)}
@@ -75,7 +76,7 @@ function pose(cam,s,w,h,rect,ny,aim=new T.Vector3(),eye=new T.Vector3()){
   cam.setViewOffset(w,h,dx-(wide?.183*w*shift:0),dy-(wide?0:.115*h*shift),w,h);cam.updateProjectionMatrix();cam.updateMatrixWorld();
 }
 async function build(gl,ny,rand,sky,linked,isMobile=false){
- const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.45,140),mirror=new T.PerspectiveCamera(),ray=new T.Raycaster(),folds=[],pages=[],hidden=[],roles=[],glows=radial(),paper=paperMap(rand);
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.45,140),mirror=new T.PerspectiveCamera(),ray=new T.Raycaster(),folds=[],pages=[],hidden=[],roles=[],glows=radial(),paper=paperMap(rand,isMobile);
  const load=k=>new Promise((ok,no)=>{let im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(Error('无法读取 '+k));im.src=image(k)});
  const [cover,back]=await Promise.all([load(ny?'ny':'xmas'),load(ny?'skyline':'alps')]);
  const plushImgs=ny?await Promise.all(['jbunny','jbear','jamuse'].map(k=>image(k)?load(k).then(im=>[k,im]).catch(()=>null):Promise.resolve(null))):[];
@@ -135,7 +136,7 @@ async function build(gl,ny,rand,sky,linked,isMobile=false){
   const tag=canvas(256,112),c=tag.getContext('2d');c.fillStyle='#fce1a0';c.fillRect(0,0,256,112);c.strokeStyle='#a17a35';c.strokeRect(5,5,246,102);c.fillStyle='#172946';c.font='bold 91px Georgia';c.textAlign='center';c.fillText('2027',128,87);
   const label=mesh(gift,new T.PlaneGeometry(.58,.255),new T.MeshBasicMaterial({map:texture(tag)}),.035,.35,.376);label.rotation.z=-.11;
  }
- const V=T.Vector3,aim=new V(),eye=new V(),mat=new T.Matrix4();let lastReflect=-10,lastShadow=-10;
+ const V=T.Vector3,aim=new V(),eye=new V(),mat=new T.Matrix4();let lastReflect=-10,lastShadow=-10,shadowSettled=false;
  // Cool ambient night, with warm, local pools of light that travel across the paper.
  ambient.color.setHex(0xb6ccff);ambient.groundColor.setHex(0x767ca6);
  sun.color.setHex(0xffdfb2);rim.color.setHex(0x88acff);rim.intensity=1.02;
@@ -175,14 +176,14 @@ async function build(gl,ny,rand,sky,linked,isMobile=false){
   let light=ny?step(s.lit,0,1):step(s.lit,0,3);ambient.intensity=.61+light*.09;sun.intensity=.77+light*.24+s.flash*.42;ambient.intensity+=s.flash*.21;
   lamps.forEach((o,i)=>o.intensity=(ny?[4,2,1.1][i]:[1.4,1.1,1.7][i])+(ny?[5,4,2][i]:[4,3,2][i])*step(s.lit,ny?0:1.12+i*.35,ny?.95:1.9+i*.35)+(i===2?3*s.open:0));
   pose(cam,s,w,h,rect,ny,aim,eye);
-  if(q>.64&&s.time-lastReflect>(isMobile?.22:.095)){
+  if(q>(isMobile?.92:.64)&&s.time-lastReflect>(isMobile?.22:.095)){
    lastReflect=s.time;
    mirror.copy(cam);mirror.position.y=-eye.y+.024;mirror.up.set(0,-1,0);mirror.lookAt(aim.x,-aim.y+.024,aim.z);mirror.updateMatrixWorld();
    mat.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);water.uniforms.vp.value.copy(mat);
    hidden.forEach(o=>o.visible=false);skyTex.needsUpdate=true;scene.background=skyTex;gl.shadowMap.autoUpdate=false;gl.setRenderTarget(target);gl.render(scene,mirror);gl.setRenderTarget(null);scene.background=null;hidden.forEach(o=>o.visible=true);gl.shadowMap.autoUpdate=true
   }
   gl.shadowMap.autoUpdate=false;
-  if(q<1||s.time-lastShadow>(isMobile?1.6:.75)||s.open>0&&s.open<1){gl.shadowMap.needsUpdate=true;lastShadow=s.time}
+  if(q===1&&!shadowSettled){shadowSettled=true;gl.shadowMap.needsUpdate=true;lastShadow=s.time}else if((q<1&&s.time-lastShadow>(isMobile?.22:.06))||s.time-lastShadow>(isMobile?1.8:.75)||(s.open>0&&s.open<1)){if(q<1)shadowSettled=false;gl.shadowMap.needsUpdate=true;lastShadow=s.time}
   water.uniforms.tint.value.copy(washes[0].color).add(washes[1].color).multiplyScalar(ny?.59:.055);
   water.uniforms.time.value=s.time;water.uniforms.flash.value=s.flash;water.uniforms.ready.value=step(q,.64,.83);gl.render(scene,cam)
  }
@@ -221,9 +222,9 @@ export async function mount(el,{theme,name,rect,still=matchMedia('(prefers-reduc
   if(isMobile&&lastRw>0&&nw===lastRw&&Math.abs(nh-lastRh)<48)return;
   lastRw=nw;lastRh=nh;w=nw;h=nh;
   if(isMobile){
-   const dSky=Math.min(1.6,devicePixelRatio);
-   const dFront=Math.min(2.5,devicePixelRatio);
-   const d3d=Math.min(2,devicePixelRatio);
+   const dSky=Math.min(turning?1.15:1.6,devicePixelRatio);
+   const dFront=Math.min(turning?1.25:2.5,devicePixelRatio);
+   const d3d=Math.min(turning?1.25:2,devicePixelRatio);
    sky.width=Math.round(w*dSky);sky.height=Math.round(h*dSky);
    front.width=Math.round(w*dFront);front.height=Math.round(h*dFront);
    if(gl){gl.setPixelRatio(d3d);gl.setSize(w,h,false)}else{surface.width=front.width;surface.height=front.height}
@@ -300,7 +301,7 @@ export async function mount(el,{theme,name,rect,still=matchMedia('(prefers-reduc
   slowFrames=dt>.09&&!document.hidden?slowFrames+1:0;
   if(!manual&&!document.hidden)s.unfold=advanceFold(s.unfold,dt,closing,still,slowFrames);
   if(closing&&s.unfold<=0){onFold();return}
-  if(turning&&s.unfold===1){turning=false;if(!isMobile)resize()}
+  if(turning&&s.unfold===1){turning=false;lastRw=0;resize()}
   if(ny&&midnight!==null&&lightAt===null){s.remaining=Math.max(0,midnight-s.time);let n=Math.ceil(s.remaining);if(n===0)midnightNow();else if(n!==tick){tick=n;sound('tick',n)}}
   s.lit=lightAt===null?-1:s.time-lightAt;
   s.counting=ny&&midnight!==null&&lightAt===null&&!closing;

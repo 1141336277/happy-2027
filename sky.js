@@ -116,7 +116,12 @@ export function fireworks(rand,sound,isMobile=false){
  const stars=Array.from({length:250},(_,i)=>{let z=1-2*(i+.5)/250,a=i*2.3999632,r=Math.sqrt(1-z*z);return [r*Math.cos(a),z,r*Math.sin(a),rand(),rand()]});
  const ripples=Array.from({length:135},()=>[rand(),rand(),rand()]);
  const banks=[[.055,.716],[.275,.676],[.5,.637],[.725,.676],[.945,.716],[.155,.70],[.845,.70]];
- const ink=yearInk(isMobile),engine=sparkEngine(ink,isMobile),seeds=[];
+ let ink=null,engine=null,engineReady=false;
+ const seeds=[];
+ function ensureEngine(){
+  if(!engineReady){engineReady=true;ink=yearInk(isMobile);engine=sparkEngine(ink,isMobile)}
+  return engine
+ }
  let events=[],time=0,last=-2,manual=0,lastSound=-1,nextCruise=showEnd+.8;
  function reset(){events=[];seeds.length=0;time=0;last=-2;manual=0;lastSound=-1;nextCruise=showEnd+.8}
  function add(at,x,y,r,k,bank,flight,seed=-1){
@@ -165,8 +170,9 @@ export function fireworks(rand,sound,isMobile=false){
    add(t+.78,tx,ty,.18+rand()*.07,hue,bank,.78);
   }
   last=t;events=events.filter(e=>t-e.at<3.2);
-  const gpu=engine?.available()&&events.some(e=>t>=e.at);
-  if(gpu)engine.begin(c,w,h);
+  const eng=ensureEngine();
+  const gpu=eng?.available()&&events.some(e=>t>=e.at);
+  if(gpu)eng.begin(c,w,h);
   c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
   for(let e of events){
    let age=t-e.at,X=e.x*w,Y=e.y*h,R=e.r*L*(portrait?1.06:1.14),k=e.k,col=colors[k],willow=k===0;
@@ -194,7 +200,7 @@ export function fireworks(rand,sound,isMobile=false){
    c.globalAlpha=.105*fade;glow(c,X,Y,R*1.65,col);
    // V5's Fibonacci sphere, perspective weighting and falling tips. A second
    // smaller colour opens inside the first, then breaks into fine embers.
-   if(gpu)engine.shell(e,age);
+   if(gpu)eng.shell(e,age);
    else for(let i=0;i<stars.length;i++){
     let [x,y,z,v,b]=stars[i],inner=i%5===0,delay=inner?.15:.045*b,u=age-delay;if(u<0)continue;
     let a=e.turn,dx=x*Math.cos(a)-y*Math.sin(a),dy=x*Math.sin(a)+y*Math.cos(a);
@@ -217,12 +223,12 @@ export function fireworks(rand,sound,isMobile=false){
    c.fillStyle=col;for(let [u,v,z] of ripples){let y=h*(.716+v*.282),x=X+(u-.5)*R*(.35+v*.66)+Math.sin(t*5+z*31)*5*scale;
     c.globalAlpha=fade*(.08+.31*z)*(.6+.4*Math.sin(7*t+u*34));c.fillRect(x,y,(3+v*19)*scale,(.8+z)*scale)}
   }
-  if(gpu){c.globalAlpha=1;engine.flush(c)}
+  if(gpu){c.globalAlpha=1;eng.flush(c)}
   c.restore();
   if(!s.still&&s.close<.24)riverFinale(f,t,w,h,sprites[0],isMobile);
   return flash
  }
- return {launch,salvo,paint,seeds,ink,engine,reset}
+ return {launch,salvo,paint,seeds,ensureEngine,getInk:()=>ink,getEngine:()=>engine,reset}
 }
 function numeralDust(){
  const dots={};
@@ -416,8 +422,8 @@ export function theatre(sky,front,ny,name,rand,sound,isMobile=false){
  const flakes=Array.from({length:12},(_,i)=>[i*.618%1,i*.317%1,3+(i%4)*1.5]);
  const stars=Array.from({length:isMobile?130:270},()=>[rand(),rand(),rand(),rand()*6]),snow=Array.from({length:isMobile?85:155},()=>[rand(),rand(),rand(),rand()*6]);
  const show=ny?fireworks(rand,sound,isMobile):null,plate=new Image(),key=ny?'quay':'valley';
- plate.src=window.IMAGES[key];let flash=0;
- const constellation=ny?yearSparks(show.ink,show.engine,isMobile):null;
+ plate.src=window.IMAGES[key];let flash=0,warmed=false,dead=false,warmTimer=0;
+ const constellation=ny?yearSparks(show.getInk,show.getEngine,isMobile):null;
  const lanterns=ny?Array.from({length:isMobile?8:14},(_,i)=>{const side=i%2===0;return {x:side?(.04+rand()*.21):(.75+rand()*.21),p:rand(),sp:.018+rand()*.022,sz:.58+rand()*.72,sway:rand()*TAU}}):[];
  const dust=ny?Array.from({length:isMobile?32:75},()=>[rand(),rand(),rand(),rand()*TAU]):[];
  const orbs=ny?Array.from({length:isMobile?4:8},(_,i)=>[(i%2===0?.08+.22*rand():.70+.22*rand()),rand(),18+rand()*26,rand()*TAU]):[];
@@ -432,7 +438,7 @@ export function theatre(sky,front,ny,name,rand,sound,isMobile=false){
    if(H<h){for(let [edge,dir] of [[Y,1],[Y+H,-1]]){let g=c.createLinearGradient(0,edge,0,edge+dir*H*.22);g.addColorStop(0,ny?'#050c23':'#031721');g.addColorStop(1,'transparent');c.fillStyle=g;c.fillRect(0,edge-dir,w,dir*(H*.22+2))}}
    c.save();c.translate(w*(.5+(w/h>=1.36?.176*s.dial:0)),h*(.855+(w/h<1.36?.115*s.dial:0)));c.scale(Math.min(w*.49,h*.69),h*.082);let g=c.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'#01030aee');g.addColorStop(.57,'#01030ac4');g.addColorStop(1,'#01030a00');c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
   }
-  curtain(c,w,h,s.still?0:t,ny,ny?.105:.31+.19*smooth(a/3));
+  if(s.unfold>=.8)curtain(c,w,h,s.still?0:t,ny,ny?.105:.31+.19*smooth(a/3));
   if(ny)glow(c,w*.5,h*.6,w*.41,'rgba(255,151,59,'+(.07+.17*flash)+')');
   for(const [x,y,r,b] of stars){c.globalAlpha=.45+.37*Math.sin(t*.8+b);c.fillStyle='#fff1c8';if(r>.955)star(c,x*w,y*h,2.3,4);else c.fillRect(x*w,y*h,.5+1.2*r,.5+1.2*r)}c.globalAlpha=1;
   if(!ny){
@@ -460,6 +466,7 @@ export function theatre(sky,front,ny,name,rand,sound,isMobile=false){
    for(let [x,y,z,b] of snow){let px=(x*w+13*Math.sin(b+t*.43)+t*(2+z*4))%(w+10),py=(y*h+t*(12+z*27))%(h+12)-6;f.globalAlpha=.24+z*.43;f.fillStyle='#fffaf1';f.beginPath();f.arc(px,py,.4+1.6*z*z,0,TAU);f.fill()}f.globalAlpha=1;
   }
   if(ny){
+   if(!warmed&&s.unfold>=1){warmed=true;warmTimer=setTimeout(()=>{if(!dead)show.ensureEngine()},400)}
    // Periodic champagne shooting star gliding across upper night sky
    if(!s.still){
     const cycle=t%7.2;
@@ -500,28 +507,30 @@ export function theatre(sky,front,ny,name,rand,sound,isMobile=false){
    }
    dial(f,s,w,h);flash=show.paint(c,s,w,h,f);
    // Subtle floating champagne stardust & soft bokeh orbs in foreground
-   f.save();f.globalCompositeOperation='lighter';
-   for(const [dx,dy,dz,dp] of dust){
-    const u=(dy+(s.still?0:t*(.012+dz*.02)))%1;
-    const px=dx*w+Math.sin((s.still?0:t*.5)+dp)*14*(L/900),py=h*(1.02-1.06*u);
-    const al=Math.sin(Math.PI*u)*(.20+.38*dz)*(.7+.3*Math.sin((s.still?0:t*2.1)+dp));
-    f.globalAlpha=al;f.fillStyle=dz>.72?'#fff6cf':'#ffc96c';
-    const rs=Math.max(.7,(.7+dz*1.7)*(L/900));
-    f.beginPath();f.arc(px,py,rs,0,TAU);f.fill();
+   if(s.unfold>=.85){
+    f.save();f.globalCompositeOperation='lighter';
+    for(const [dx,dy,dz,dp] of dust){
+     const u=(dy+(s.still?0:t*(.012+dz*.02)))%1;
+     const px=dx*w+Math.sin((s.still?0:t*.5)+dp)*14*(L/900),py=h*(1.02-1.06*u);
+     const al=Math.sin(Math.PI*u)*(.20+.38*dz)*(.7+.3*Math.sin((s.still?0:t*2.1)+dp));
+     f.globalAlpha=al;f.fillStyle=dz>.72?'#fff6cf':'#ffc96c';
+     const rs=Math.max(.7,(.7+dz*1.7)*(L/900));
+     f.beginPath();f.arc(px,py,rs,0,TAU);f.fill();
+    }
+    for(const [ox,oy,or,op] of orbs){
+     const u=(oy+(s.still?0:t*.01))%1;
+     const px=ox*w+Math.sin((s.still?0:t*.28)+op)*22,py=h*(1.04-1.08*u);
+     f.globalAlpha=Math.sin(Math.PI*u)*.11;
+     glow(f,px,py,or*(L/900),'#ffd482');
+    }
+    f.restore();
    }
-   for(const [ox,oy,or,op] of orbs){
-    const u=(oy+(s.still?0:t*.01))%1;
-    const px=ox*w+Math.sin((s.still?0:t*.28)+op)*22,py=h*(1.04-1.08*u);
-    f.globalAlpha=Math.sin(Math.PI*u)*.11;
-    glow(f,px,py,or*(L/900),'#ffd482');
-   }
-   f.restore();
   }
   else flash=a<0?0:Math.exp(-(((a-1.12)/.29)**2))*.56;
   if(ny&&a>=0&&s.close<.24)constellation(f,s,w,h,name,show.seeds);
   return flash
  }
- return {paint,reset:()=>show?.reset(),launch:(x,y)=>show?.launch(x,y),salvo:()=>show?.salvo(),dispose:()=>show?.engine?.dispose()}
+ return {paint,reset:()=>show?.reset(),launch:(x,y)=>show?.launch(x,y),salvo:()=>show?.salvo(),dispose:()=>{dead=true;clearTimeout(warmTimer);show?.getEngine()?.dispose()}}
 }
 
 // The first two shells lend their actual outward trajectories to the inscription.
@@ -539,20 +548,24 @@ export function yearPoint(p,t,w,h,box,source){
  const safe=raw+soft*Math.log1p(Math.exp(Math.min(60,(ceiling-raw)/soft)));
  return [mix(x,box.x+box.k*p.x,q)+curl*d*.32,mix(raw,safe,smooth(u*3)*(1-smooth((u-.66)/.34))),u]
 }
-function yearSparks(ink,engine,isMobile=false){
+function yearSparks(getInk,getEngine,isMobile=false){
  let seed=20270101;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const sprite=['#ffad33','#ffe88c','#fff6de'].map(col=>{
   const cv=canvas(48),g=cv.getContext('2d'),r=g.createRadialGradient(24,24,0,24,24,24);
   for(const [v,k] of [[0,'#ffffff'],[.1,'#fff8cf'],[.19,col],[.31,col+'84'],[.58,col+'20'],[1,col+'00']])r.addColorStop(v,k);
   g.fillStyle=r;g.fillRect(0,0,48,48);return cv
  });
- const dots=[];
- for(let i=0;i<ink.length;i+=(isMobile?64:32)){
-  dots.push({x:ink[i]*290.4,y:ink[i+1]*80,side:+(ink[i]>.5),ray:Math.floor(rand()*250),seed:rand()*TAU,
-   free:.71+rand()*.49,flight:1.79+rand()*.55,swirl:rand()*2-1,hot:rand(),size:.65+rand()*.8})
- }
+ let dots=null;
  let bound=false;
  return (g,s,w,h,name,sources)=>{
+  const ink=getInk(),engine=getEngine();if(!ink)return;
+  if(!dots){
+   dots=[];
+   for(let i=0;i<ink.length;i+=(isMobile?64:32)){
+    dots.push({x:ink[i]*290.4,y:ink[i+1]*80,side:+(ink[i]>.5),ray:Math.floor(rand()*250),seed:rand()*TAU,
+     free:.71+rand()*.49,flight:1.79+rand()*.55,swirl:rand()*2-1,hot:rand(),size:.65+rand()*.8})
+   }
+  }
   const t=s.still?5:s.lit-gatherAt,L=Math.min(w,h),box=yearBox(w,h),k=box.k;
   if(t<0||!sources[0]||!sources[1])return;
   if(!bound){
