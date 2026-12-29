@@ -834,9 +834,32 @@ dialog.fortune-modal .fortune-card .kc { opacity: 0.72; }
  .ft-plush.right { right: 20px !important; }
 }
 
-.wax svg.wax-fu { width: 52%; height: 52%; }
-.keepsake-crest svg.wax-fu { width: 30px; height: 30px; }
-@media(max-width:520px){ .keepsake-crest svg.wax-fu { width: 25px; height: 25px; } }
+.wax img.wax-fu {
+  position: absolute;
+  left: 49.2%;
+  top: 48.7%;
+  width: 31%;
+  height: 31%;
+  transform: translate(-50%, -50%);
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(-1px -1px 1px #461007) drop-shadow(0 1px .6px #ffe8ae);
+}
+.keepsake.deluxe .keepsake-crest img.wax-fu {
+  width: 29px;
+  height: 29px;
+  object-fit: contain;
+  display: block;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  filter: drop-shadow(0 1px 1px rgba(72,12,20,0.45));
+}
+@media(max-width:520px){
+  .keepsake.deluxe .keepsake-crest img.wax-fu { width: 24px; height: 24px; }
+}
 /* --- Anti-Ghosting & Mobile Edge Smoothness Fixes --- */
 body.night { background: #050c23 !important; }
 .lid-layer { filter: none !important; }
